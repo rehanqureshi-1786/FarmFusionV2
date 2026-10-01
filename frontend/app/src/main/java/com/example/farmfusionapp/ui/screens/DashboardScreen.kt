@@ -47,6 +47,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Warehouse
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -222,7 +223,7 @@ fun DashboardScreen(navController: NavController) {
     val currentLang = LocalAppLanguage.current
     val strings = LocalStrings.current
 
-    val groupedActions = remember(strings) {
+    val groupedActions = remember(strings, currentLang) {
         listOf(
             HomeAction(
                 title = strings.dashboard.diseaseScan,
@@ -286,6 +287,15 @@ fun DashboardScreen(navController: NavController) {
                 colors = listOf(Color(0xFFFFEAEA), Color(0xFFFFCFCF)),
                 iconTint = Color(0xFFB71C1C),
                 illustration = R.drawable.ill_animal_alert
+            ),
+            HomeAction(
+                title = AppLocalizer.localizeHarvestingPhrase("crop storage", currentLang),
+                subtitle = AppLocalizer.localizeHarvestingPhrase("nearby cold storage sub", currentLang).replace("\n", " "),
+                iconVector = Icons.Rounded.Warehouse,
+                route = NavRoutes.CropStorage,
+                colors = listOf(Color(0xFFE3F2FD), Color(0xFFCBE6FA)),
+                iconTint = Color(0xFF1565C0),
+                illustration = R.drawable.ill_cold_storage
             )
         )
     }
@@ -439,6 +449,30 @@ fun DashboardScreen(navController: NavController) {
                                 actions = groupedActions.take(4),
                                 onActionClick = { action ->
                                     navController.navigate(action.route) {
+                                        popUpTo(NavRoutes.Dashboard) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    // Featured Crop Storage Card Banner
+                    item {
+                        Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                            PremiumHarvestCard(
+                                title = AppLocalizer.localizeHarvestingPhrase("crop storage", currentLang),
+                                subtitle = AppLocalizer.localizeHarvestingPhrase("nearby cold storage sub", currentLang),
+                                icon = Icons.Rounded.Warehouse,
+                                cardColor = Color(0xFFE3F2FD),
+                                iconBgColor = Color(0xFFCBE6FA),
+                                iconTintColor = Color(0xFF1565C0),
+                                illustration = R.drawable.ill_cold_storage,
+                                onClick = {
+                                    navController.navigate(NavRoutes.CropStorage) {
                                         popUpTo(NavRoutes.Dashboard) {
                                             saveState = true
                                         }
