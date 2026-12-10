@@ -131,7 +131,33 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 @app.get("/health")
 async def health_check():
-    return {"status": "healthy", "version": "1.0.0", "app_name": settings.app_name}
+    # Live database connectivity check (SELECT 1) with a short timeout
+    db_status: dict = {"connected": False, "host": None}
+    try:
+        from urllib.parse import urlsplit
+        from app.core.database import AsyncSessionLocal
+        from sqlalchemy import text
+        import asyncio
+
+        _u = urlsplit(settings.effective_async_database_url)
+        db_status["host"] = f"{_u.hostname}:{_u.port or 5432}"
+        db_status["driver"] = _u.scheme
+
+        async def _probe():
+            async with AsyncSessionLocal() as session:
+                await session.execute(text("SELECT 1"))
+
+        await asyncio.wait_for(_probe(), timeout=5.0)
+        db_status["connected"] = True
+    except Exception as exc:
+        db_status["error"] = f"{type(exc).__name__}"
+
+    return {
+        "status": "healthy",
+        "version": "1.0.0",
+        "app_name": settings.app_name,
+        "database": db_status,
+    }
 
 
 @app.get("/")
