@@ -37,8 +37,30 @@ async def lifespan(app: FastAPI):
     # Initialize all SQLAlchemy tables
     from app.core.database import engine, Base
     import app.models
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+
+    import asyncio
+    from urllib.parse import urlsplit
+
+    _db_target = urlsplit(settings.effective_async_database_url)
+    _db_host = f"{_db_target.hostname}:{_db_target.port or 5432}"
+
+    max_attempts = 5
+    for attempt in range(1, max_attempts + 1):
+        try:
+            async with engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+            break
+        except Exception as exc:
+            if attempt == max_attempts:
+                print(
+                    f"WARNING: Database not reachable at '{_db_host}' after {max_attempts} attempts ({type(exc).__name__}: {exc}). "
+                    "Starting anyway; DB-dependent endpoints will error until the database is reachable. "
+                    "Check that the database service is running and that DB_URL/DATABASE_URL points to it "
+                    "(in Railway: attach the database and use a Reference variable like {{Postgres.DATABASE_URL}})."
+                )
+                break
+            print(f"Database not reachable at '{_db_host}' (attempt {attempt}/{max_attempts}): {type(exc).__name__}. Retrying in 3s...")
+            await asyncio.sleep(3)
 
     # Pre-warm vision ML models and limit threads to prevent CPU throttling
     try:

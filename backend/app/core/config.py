@@ -155,15 +155,37 @@ class Settings(BaseSettings):
             pass
         return [item.strip() for item in value.split(",") if item.strip()]
 
+    @staticmethod
+    def _to_asyncpg_url(url: str) -> str:
+        """Convert a standard postgres:// URL to the asyncpg driver form.
+
+        Railway injects DATABASE_URL as `postgresql://...` (libpq style),
+        but SQLAlchemy async engines require `postgresql+asyncpg://`.
+        """
+        if url.startswith("postgres://"):
+            return "postgresql+asyncpg://" + url[len("postgres://"):]
+        if url.startswith("postgresql://"):
+            return "postgresql+asyncpg://" + url[len("postgresql://"):]
+        return url
+
+    @staticmethod
+    def _to_sync_url(url: str) -> str:
+        """Normalize a postgres URL to the plain (sync/libpq) driver form."""
+        if url.startswith("postgres://"):
+            return "postgresql://" + url[len("postgres://"):]
+        if url.startswith("postgresql+asyncpg://"):
+            return "postgresql://" + url[len("postgresql+asyncpg://"):]
+        return url
+
     @property
     def effective_async_database_url(self) -> str:
         if self.async_database_url_raw:
-            return self.async_database_url_raw
+            return self._to_asyncpg_url(self.async_database_url_raw)
         if self.db_url.startswith("sqlite+aiosqlite://"):
             return self.db_url
         if self.db_url.startswith("sqlite://"):
             return self.db_url.replace("sqlite://", "sqlite+aiosqlite://", 1)
-        return self.db_url
+        return self._to_asyncpg_url(self.db_url)
 
     @property
     def database_url(self) -> str:
@@ -176,10 +198,10 @@ class Settings(BaseSettings):
     @property
     def sync_database_url(self) -> str:
         if self.sync_database_url_raw:
-            return self.sync_database_url_raw
+            return self._to_sync_url(self.sync_database_url_raw)
         if self.db_url.startswith("sqlite+aiosqlite://"):
             return self.db_url.replace("sqlite+aiosqlite://", "sqlite://", 1)
-        return self.db_url
+        return self._to_sync_url(self.db_url)
 
     @property
     def GEMINI_API_KEY(self) -> Optional[str]:
