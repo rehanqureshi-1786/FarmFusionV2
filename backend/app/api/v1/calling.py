@@ -228,7 +228,7 @@ async def telephony_inbound_webhook(request: Request):
     if req_host and ("railway.app" in req_host or "trycloudflare.com" in req_host or "ngrok" in req_host):
         base_ws = f"wss://{req_host}"
     else:
-        base_ws = settings.base_ws_url or os.getenv("BASE_WS_URL", "wss://farmfusion-backend-production-0017.up.railway.app")
+        base_ws = settings.base_ws_url or os.getenv("BASE_WS_URL", "wss://farmfusion-backend-production-af57580d.up.railway.app")
     ws_query = urllib.parse.urlencode(query_params)
     if ws_query:
         escaped_query = ws_query.replace("&", "&amp;")
