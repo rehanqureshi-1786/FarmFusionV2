@@ -48,6 +48,16 @@ async def lifespan(app: FastAPI):
     for attempt in range(1, max_attempts + 1):
         try:
             async with engine.begin() as conn:
+                if _db_target.scheme.startswith("postgresql"):
+                    try:
+                        from sqlalchemy import text as _text
+                        await conn.execute(_text("CREATE EXTENSION IF NOT EXISTS vector"))
+                    except Exception as _ext_exc:
+                        print(
+                            f"WARNING: could not enable pgvector extension ({type(_ext_exc).__name__}). "
+                            "Vector tables will fail to create. Railway's stock Postgres does NOT include pgvector — "
+                            "deploy the pgvector template (https://railway.com/deploy/pgvector-postgresql) instead."
+                        )
                 await conn.run_sync(Base.metadata.create_all)
             break
         except Exception as exc:
